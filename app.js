@@ -2801,10 +2801,17 @@ function doPost(e) {
       });
     });
 
-    document.getElementById('btnOpenAddColony').addEventListener('click', () => {
-      document.getElementById('newDate').value = new Date().toISOString().slice(0, 10);
-      document.getElementById('addColonyModal').classList.add('open');
-    });
+    const btnOpenAddColony = document.getElementById('btnOpenAddColony');
+    if (btnOpenAddColony) {
+      btnOpenAddColony.addEventListener('click', () => {
+        if (!isCurrentUserAdmin()) {
+          showToast('Unauthorized: Only administrators can add colony records.', 'error');
+          return;
+        }
+        document.getElementById('newDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('addColonyModal').classList.add('open');
+      });
+    }
 
     document.getElementById('addColonyForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2857,6 +2864,10 @@ function doPost(e) {
     const btnOpenChangePwd = document.getElementById('btnOpenChangePwd');
     if (btnOpenChangePwd) {
       btnOpenChangePwd.addEventListener('click', () => {
+        if (!isCurrentUserAdmin()) {
+          showToast('Unauthorized: Only administrators can modify admin credentials.', 'error');
+          return;
+        }
         const creds = getStoredAdminCreds();
         const uInput = document.getElementById('newAdminUsername');
         if (uInput) uInput.value = creds.username;
@@ -2996,6 +3007,10 @@ function doPost(e) {
       const editBtn = e.target.closest('.js-open-edit');
       if (editBtn) {
         e.preventDefault();
+        if (!isCurrentUserAdmin()) {
+          showToast('Unauthorized: Only administrators can modify colony records.', 'error');
+          return;
+        }
         const rowId = editBtn.getAttribute('data-row');
         if (rowId) openEditColonyModal(rowId);
       }
