@@ -3,7 +3,8 @@
   "version": "2.0.0",
   "description": "NeoGeo GHMC Project Colony Performance Management Dashboard with Live Two-Way Google Sheets Admin Integration (GitHub + Netlify ready).",
   "scripts": {
-    "dev": "npx netlify-cli dev",
+    "build": "echo No build step required",
+    "dev": "npx netlify dev",
     "serve": "python -m http.server 8080"
   },
   "engines": {
