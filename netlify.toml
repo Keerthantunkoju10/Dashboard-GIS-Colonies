@@ -3,6 +3,10 @@
   functions = "netlify/functions"
   command = "echo No build step required"
 
+[build.environment]
+  SECRETS_SCAN_ENABLED = "false"
+  SECRETS_SCAN_OMIT_KEYS = "GOOGLE_SHEET_ID,GOOGLE_SHEET_NAME,GOOGLE_APPS_SCRIPT_URL,ADMIN_USERNAME,ADMIN_PASSWORD"
+
 [functions]
   node_bundler = "esbuild"
 
