@@ -784,15 +784,41 @@ function doPost(e) {
     renderDateWise();
     renderCircleWise();
     renderColoniesDirectory();
-    if (state.isAuthenticated) {
+    if (isCurrentUserAdmin()) {
       renderAdminTable();
     }
+    applyRoleBasedUI();
+  }
+
+  function animateNumber(el, targetNumber, duration = 400) {
+    if (!el) return;
+    const target = Math.round(Number(targetNumber) || 0);
+    const startVal = el._animatedVal !== undefined ? el._animatedVal : 0;
+    if (startVal === target) {
+      el.textContent = formatIndianNumber(target);
+      return;
+    }
+    const startTime = performance.now();
+    function step(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(startVal + (target - startVal) * ease);
+      el.textContent = formatIndianNumber(current);
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        el.textContent = formatIndianNumber(target);
+        el._animatedVal = target;
+      }
+    }
+    requestAnimationFrame(step);
   }
 
   function renderPrimaryTabCounts() {
-    document.getElementById('countFresh').textContent = filterBySource(state.allColonies, 'fresh').length;
-    document.getElementById('countResubmit').textContent = filterBySource(state.allColonies, 'resubmit').length;
-    document.getElementById('countLayers').textContent = filterBySource(state.allColonies, 'layers').length;
+    animateNumber(document.getElementById('countFresh'), filterBySource(state.allColonies, 'fresh').length);
+    animateNumber(document.getElementById('countResubmit'), filterBySource(state.allColonies, 'resubmit').length);
+    animateNumber(document.getElementById('countLayers'), filterBySource(state.allColonies, 'layers').length);
   }
 
   function renderExecutiveKPIs() {
@@ -805,13 +831,13 @@ function doPost(e) {
     const validDates = records.map((r) => r.date).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
     const lastDate = validDates.length ? validDates[validDates.length - 1] : '';
 
-    document.getElementById('kpiTotalProps').textContent = formatIndianNumber(totalDash);
+    animateNumber(document.getElementById('kpiTotalProps'), totalDash);
     document.getElementById('kpiTotalPropsSub').textContent = `Across ${formatIndianNumber(records.length)} colony records`;
-    document.getElementById('kpiFinalProps').textContent = formatIndianNumber(totalFinal);
+    animateNumber(document.getElementById('kpiFinalProps'), totalFinal);
     const pct = totalDash > 0 ? ((totalFinal / totalDash) * 100).toFixed(1) : '0.0';
     document.getElementById('kpiFinalPropsSub').textContent = `${pct}% of dashboard target verified`;
     document.getElementById('kpiLastDate').textContent = formatDisplayDate(lastDate);
-    document.getElementById('kpiCompletedColonies').textContent = formatIndianNumber(completedRows.length);
+    animateNumber(document.getElementById('kpiCompletedColonies'), completedRows.length);
     document.getElementById('kpiCompletedSub').textContent = `${formatIndianNumber(completedFinalProps)} finalized properties verified`;
   }
 
@@ -889,13 +915,13 @@ function doPost(e) {
       <span class="summary-chip amber"><i class="fa-solid fa-pause"></i> Hold: ${holdCount + rejectedCount}</span>
     `;
 
-    document.getElementById('mkTarget').textContent = formatIndianNumber(totalDash);
-    document.getElementById('mkFinalized').textContent = formatIndianNumber(totalFinal);
-    document.getElementById('mkCircles').textContent = formatIndianNumber(circles.size);
-    document.getElementById('mkDays').textContent = formatIndianNumber(uniqueDays);
-    document.getElementById('mkCompleted').textContent = formatIndianNumber(completedCount);
+    animateNumber(document.getElementById('mkTarget'), totalDash);
+    animateNumber(document.getElementById('mkFinalized'), totalFinal);
+    animateNumber(document.getElementById('mkCircles'), circles.size);
+    animateNumber(document.getElementById('mkDays'), uniqueDays);
+    animateNumber(document.getElementById('mkCompleted'), completedCount);
     document.getElementById('mkAchievement').textContent = `${overallAch}%`;
-    document.getElementById('mkPending').textContent = formatIndianNumber(holdCount + progressCount + rejectedCount);
+    animateNumber(document.getElementById('mkPending'), holdCount + progressCount + rejectedCount);
     document.getElementById('mkTaskCompletion').textContent = `${taskComp}%`;
     document.getElementById('mkTaskProgressBar').style.width = `${Math.min(100, Number(taskComp))}%`;
 
@@ -936,18 +962,11 @@ function doPost(e) {
     renderOverviewCharts(records, circleAggs);
   }
 
-  function adjustColorBrightness(hex, percent) {
-    if (!hex || !hex.startsWith('#')) return hex;
-    const num = parseInt(hex.slice(1), 16);
-    const amt = Math.round(2.55 * percent);
-    const R = Math.min(255, Math.max(0, (num >> 16) + amt));
-    const G = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
-    const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
-    return `#${(0x1000000 + (R << 16) + (G << 8) + B).toString(16).slice(1)}`;
-  }
-
   function renderOverviewCharts(records, circleAggs) {
-    // Chart 1: Daily Target vs Finalized (recent 35 active dates with smooth hover animations)
+    const isDark = state.theme === 'dark';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#e9eff6';
+
+    // Chart 1: Daily Target vs Finalized (recent 35 active dates for crisp readability like Image 1)
     const byDate = new Map();
     records.forEach((r) => {
       if (!r.date) return;
@@ -974,13 +993,7 @@ function doPost(e) {
             label: 'Dashboard Target',
             data: targetData,
             backgroundColor: '#3b6fd4',
-            hoverBackgroundColor: '#2352ac',
-            borderColor: '#2b58b2',
-            hoverBorderColor: '#1d3c7a',
-            borderWidth: 1,
-            hoverBorderWidth: 2,
-            borderRadius: 4,
-            hoverBorderRadius: 6,
+            borderRadius: 3,
             barPercentage: 0.78,
             categoryPercentage: 0.72
           },
@@ -988,13 +1001,7 @@ function doPost(e) {
             label: 'Finalized',
             data: finalData,
             backgroundColor: '#0e9f6e',
-            hoverBackgroundColor: '#057a55',
-            borderColor: '#0b825a',
-            hoverBorderColor: '#046c4e',
-            borderWidth: 1,
-            hoverBorderWidth: 2,
-            borderRadius: 4,
-            hoverBorderRadius: 6,
+            borderRadius: 3,
             barPercentage: 0.78,
             categoryPercentage: 0.72
           }
@@ -1003,86 +1010,18 @@ function doPost(e) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: {
-          duration: 750,
-          easing: 'easeOutQuart'
-        },
-        transitions: {
-          active: {
-            animation: {
-              duration: 250,
-              easing: 'easeOutCubic'
-            }
-          }
-        },
         interaction: { mode: 'index', intersect: false },
-        hover: { mode: 'index', intersect: false },
         plugins: {
-          legend: {
-            position: 'top',
-            labels: {
-              boxWidth: 12,
-              font: { size: 11, weight: '600' },
-              usePointStyle: true,
-              pointStyle: 'circle'
-            }
-          },
-          tooltip: {
-            enabled: true,
-            mode: 'index',
-            intersect: false,
-            animation: { duration: 180 },
-            backgroundColor: 'rgba(15, 23, 42, 0.94)',
-            titleColor: '#ffffff',
-            bodyColor: '#e2e8f0',
-            borderColor: 'rgba(255, 255, 255, 0.12)',
-            borderWidth: 1,
-            padding: 12,
-            boxPadding: 6,
-            usePointStyle: true,
-            callbacks: {
-              title: (items) => {
-                if (!items.length) return '';
-                const idx = items[0].dataIndex;
-                const rawDate = displayDates[idx];
-                return `📅 Date: ${formatDisplayDate(rawDate)}`;
-              },
-              label: (ctx) => {
-                return `  ${ctx.dataset.label}: ${formatIndianNumber(ctx.parsed.y)} properties`;
-              },
-              afterBody: (items) => {
-                if (items.length >= 2) {
-                  const target = items[0].parsed.y || 0;
-                  const final = items[1].parsed.y || 0;
-                  const ach = target > 0 ? ((final / target) * 100).toFixed(1) : '0.0';
-                  const diff = final - target;
-                  const sign = diff >= 0 ? '+' : '';
-                  return [
-                    '─────────────────────────────',
-                    `  🎯 Daily Achievement: ${ach}%`,
-                    `  ⚖️ Variance: ${sign}${formatIndianNumber(diff)} properties`
-                  ];
-                }
-                return [];
-              }
-            }
-          }
+          legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } }
         },
         scales: {
           x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45, minRotation: 0 } },
-          y: {
-            beginAtZero: true,
-            grid: { color: 'rgba(0, 0, 0, 0.05)' },
-            ticks: {
-              font: { size: 10.5 },
-              callback: (v) => formatIndianNumber(v)
-            }
-          }
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { font: { size: 10.5 } } }
         }
       }
     });
 
-    // Chart 2: Overall Circle Achievement % (Smooth hover animation and detailed breakdown)
+    // Chart 2: Overall Circle Achievement % (Color-ramped bars matching Image 1!)
     const sortedCircles = [...circleAggs]
       .sort((a, b) => b.achievement - a.achievement)
       .slice(0, 18);
@@ -1107,68 +1046,21 @@ function doPost(e) {
             label: 'Achievement %',
             data: circleVals,
             backgroundColor: circleColors,
-            hoverBackgroundColor: circleColors.map((c) => adjustColorBrightness(c, -12)),
-            borderColor: circleColors.map((c) => adjustColorBrightness(c, -22)),
-            borderWidth: 1,
-            hoverBorderWidth: 2,
-            borderRadius: 6,
-            hoverBorderRadius: 8,
-            maxBarThickness: 32
+            borderRadius: 5,
+            maxBarThickness: 28
           }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: {
-          duration: 850,
-          easing: 'easeOutQuart'
-        },
-        transitions: {
-          active: {
-            animation: {
-              duration: 250,
-              easing: 'easeOutCubic'
-            }
-          }
-        },
-        hover: { mode: 'nearest', intersect: true },
         plugins: {
           legend: { display: false },
           tooltip: {
-            enabled: true,
-            animation: { duration: 180 },
-            backgroundColor: 'rgba(15, 23, 42, 0.94)',
-            titleColor: '#ffffff',
-            bodyColor: '#e2e8f0',
-            borderColor: 'rgba(255, 255, 255, 0.12)',
-            borderWidth: 1,
-            padding: 12,
-            boxPadding: 6,
             callbacks: {
-              title: (items) => {
-                if (!items.length) return '';
-                const c = sortedCircles[items[0].dataIndex];
-                return `📍 Circle: ${c.circle}`;
-              },
               label: (ctx) => {
                 const c = sortedCircles[ctx.dataIndex];
-                return [
-                  `  Achievement: ${c.achievement.toFixed(1)}%`,
-                  `  Finalized Properties: ${formatIndianNumber(c.finalized)}`,
-                  `  Dashboard Target: ${formatIndianNumber(c.target)}`,
-                  `  Colonies Completed: ${c.completed} of ${c.total}`
-                ];
-              },
-              afterBody: (items) => {
-                if (!items.length) return [];
-                const c = sortedCircles[items[0].dataIndex];
-                const gap = c.target - c.finalized;
-                return [
-                  '─────────────────────────────',
-                  `  Pending Properties: ${formatIndianNumber(Math.max(0, gap))}`,
-                  `  Hold / Progress: ${c.hold + c.progress} colonies`
-                ];
+                return ` ${ctx.parsed.y}% (${formatIndianNumber(c.finalized)} / ${formatIndianNumber(c.target)})`;
               }
             }
           }
@@ -1177,7 +1069,7 @@ function doPost(e) {
           x: { grid: { display: false }, ticks: { font: { size: 9.5 }, maxRotation: 48, minRotation: 30 } },
           y: {
             beginAtZero: true,
-            grid: { color: 'rgba(0, 0, 0, 0.05)' },
+            grid: { color: gridColor },
             ticks: { callback: (v) => `${v}%`, font: { size: 10.5 } }
           }
         }
@@ -1227,6 +1119,7 @@ function doPost(e) {
       `;
     }).join('') || `<tr><td colspan="8" class="center">No monthly records available</td></tr>`;
 
+    const gridColor = state.theme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e9eff6';
     const ctx = document.getElementById('monthWiseChart').getContext('2d');
     if (state.charts.month) state.charts.month.destroy();
     state.charts.month = new Chart(ctx, {
@@ -1244,7 +1137,7 @@ function doPost(e) {
         plugins: { legend: { position: 'top' } },
         scales: {
           x: { grid: { display: false } },
-          y: { beginAtZero: true, grid: { color: '#e9eff6' } }
+          y: { beginAtZero: true, grid: { color: gridColor } }
         }
       }
     });
@@ -1291,6 +1184,7 @@ function doPost(e) {
       `;
     }).join('') || `<tr><td colspan="7" class="center">No weekly records available</td></tr>`;
 
+    const gridColor = state.theme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e9eff6';
     const ctx = document.getElementById('weekWiseChart').getContext('2d');
     if (state.charts.week) state.charts.week.destroy();
     state.charts.week = new Chart(ctx, {
@@ -1308,7 +1202,7 @@ function doPost(e) {
         plugins: { legend: { position: 'top' } },
         scales: {
           x: { grid: { display: false }, ticks: { maxRotation: 45 } },
-          y: { beginAtZero: true, grid: { color: '#e9eff6' } }
+          y: { beginAtZero: true, grid: { color: gridColor } }
         }
       }
     });
@@ -1346,6 +1240,10 @@ function doPost(e) {
       <div class="admin-stat-box mint"><div class="as-label">Finalized Count</div><div class="as-val">${formatIndianNumber(totalFinal)}</div></div>
     `;
 
+    const isAdmin = isCurrentUserAdmin();
+    const actionTh = document.getElementById('dateTableActionTh');
+    if (actionTh) actionTh.style.display = isAdmin ? '' : 'none';
+
     document.getElementById('dateTableBody').innerHTML = filtered.map((r) => `
       <tr data-row="${escapeHtml(r.row)}">
         <td>${escapeHtml(r.sno)}</td>
@@ -1357,15 +1255,14 @@ function doPost(e) {
         <td class="num">${formatIndianNumber(r.dashboardCount)}</td>
         <td class="num"><strong>${formatIndianNumber(r.finalCount)}</strong></td>
         <td>${escapeHtml(r.reason || '—')}</td>
+        ${isAdmin ? `
         <td class="center">
-          ${isCurrentUserAdmin() ? `
-            <button type="button" class="action-btn-pill edit-btn js-open-edit" data-row="${escapeHtml(r.row)}" title="Edit Colony Details">
-              <i class="fa-solid fa-pen-to-square"></i> Edit
-            </button>
-          ` : `<span style="color:var(--text-muted); font-size:12px;">—</span>`}
-        </td>
+          <button type="button" class="action-btn-pill edit-btn js-open-edit" data-row="${escapeHtml(r.row)}" title="Edit Colony Details">
+            <i class="fa-solid fa-pen-to-square"></i> Edit
+          </button>
+        </td>` : ''}
       </tr>
-    `).join('') || `<tr><td colspan="10" class="center">No colony records for selected date</td></tr>`;
+    `).join('') || `<tr><td colspan="${isAdmin ? 10 : 9}" class="center">No colony records for selected date</td></tr>`;
   }
 
   /* ==========================================================================
@@ -1428,6 +1325,10 @@ function doPost(e) {
       return;
     }
     panel.style.display = 'block';
+    const isAdmin = isCurrentUserAdmin();
+    const actionTh = document.getElementById('circleDrilldownActionTh');
+    if (actionTh) actionTh.style.display = isAdmin ? '' : 'none';
+
     document.getElementById('circleDrilldownTitle').textContent = `${found.circle} — ${found.rows.length} Colony Records`;
     document.getElementById('circleDrilldownBody').innerHTML = found.rows.map((r) => `
       <tr data-row="${escapeHtml(r.row)}">
@@ -1439,15 +1340,14 @@ function doPost(e) {
         <td class="num">${formatIndianNumber(r.dashboardCount)}</td>
         <td class="num"><strong>${formatIndianNumber(r.finalCount)}</strong></td>
         <td>${escapeHtml(r.reason || '—')}</td>
+        ${isAdmin ? `
         <td class="center">
-          ${isCurrentUserAdmin() ? `
-            <button type="button" class="action-btn-pill edit-btn js-open-edit" data-row="${escapeHtml(r.row)}" title="Edit Colony Details">
-              <i class="fa-solid fa-pen-to-square"></i> Edit
-            </button>
-          ` : `<span style="color:var(--text-muted); font-size:12px;">—</span>`}
-        </td>
+          <button type="button" class="action-btn-pill edit-btn js-open-edit" data-row="${escapeHtml(r.row)}" title="Edit Colony Details">
+            <i class="fa-solid fa-pen-to-square"></i> Edit
+          </button>
+        </td>` : ''}
       </tr>
-    `).join('') || `<tr><td colspan="9" class="center">No colonies for this circle</td></tr>`;
+    `).join('') || `<tr><td colspan="${isAdmin ? 9 : 8}" class="center">No colonies for this circle</td></tr>`;
   }
 
   /* ==========================================================================
@@ -1498,8 +1398,15 @@ function doPost(e) {
       countBadge.textContent = `Showing ${filtered.length} of ${all.length} colonies`;
     }
 
+    const isAdmin = isCurrentUserAdmin();
+    const actionTh = document.getElementById('coloniesDirActionTh');
+    if (actionTh) actionTh.style.display = isAdmin ? '' : 'none';
+
+    const btnAddFromDir = document.getElementById('btnAddNewColonyFromDirectory');
+    if (btnAddFromDir) btnAddFromDir.style.display = isAdmin ? '' : 'none';
+
     if (filtered.length === 0) {
-      tableBody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:30px; color:var(--text-muted); font-size:13px;">No colonies found matching your search / filter criteria.</td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="${isAdmin ? 10 : 9}" style="text-align:center; padding:30px; color:var(--text-muted); font-size:13px;">No colonies found matching your search / filter criteria.</td></tr>`;
       return;
     }
 
@@ -1513,12 +1420,11 @@ function doPost(e) {
           <td><strong>${escapeHtml(r.circle || '-')}</strong></td>
           <td>${escapeHtml(r.ward || '-')}</td>
           <td>
-            ${isCurrentUserAdmin() ? `
-              <a href="javascript:void(0)" class="js-open-edit" data-row="${escapeHtml(r.row)}" style="font-weight:700; color:var(--text-dark); text-decoration:none;" title="Click to edit full colony details">
-                ${escapeHtml(r.colony || '-')}
-                <i class="fa-solid fa-pen" style="font-size:10px; color:#3b82f6; opacity:0.8; margin-left:4px;"></i>
-              </a>
-            ` : `<strong>${escapeHtml(r.colony || '-')}</strong>`}
+            ${isAdmin ? `
+            <a href="javascript:void(0)" class="js-open-edit" data-row="${escapeHtml(r.row)}" style="font-weight:700; color:var(--text-dark); text-decoration:none;" title="Click to edit full colony details">
+              ${escapeHtml(r.colony || '-')}
+              <i class="fa-solid fa-pen" style="font-size:10px; color:#3b82f6; opacity:0.8; margin-left:4px;"></i>
+            </a>` : `<strong>${escapeHtml(r.colony || '-')}</strong>`}
           </td>
           <td>${escapeHtml(formatDisplayDate(r.date) || '-')}</td>
           <td class="center">
@@ -1529,13 +1435,12 @@ function doPost(e) {
           <td style="max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(r.reason || '')}">
             ${escapeHtml(r.reason || '—')}
           </td>
+          ${isAdmin ? `
           <td class="center">
-            ${isCurrentUserAdmin() ? `
-              <button type="button" class="action-btn-pill edit-btn js-open-edit" data-row="${escapeHtml(r.row)}" title="Edit full colony details (Name, Circle, Ward, Status, Counts)">
-                <i class="fa-solid fa-pen-to-square"></i> Edit
-              </button>
-            ` : `<span style="color:var(--text-muted); font-size:12px;">—</span>`}
-          </td>
+            <button type="button" class="action-btn-pill edit-btn js-open-edit" data-row="${escapeHtml(r.row)}" title="Edit full colony details (Name, Circle, Ward, Status, Counts)">
+              <i class="fa-solid fa-pen-to-square"></i> Edit
+            </button>
+          </td>` : ''}
         </tr>
       `;
     }).join('');
@@ -1544,10 +1449,6 @@ function doPost(e) {
   /* ==========================================================================
      Admin Authentication, Credentials Management & Google Identity Integration
      ========================================================================== */
-
-  function isCurrentUserAdmin() {
-    return Boolean(state.isAuthenticated && state.currentUser && state.currentUser.role === 'admin');
-  }
 
   const DEFAULT_ADMIN_CREDS = { username: 'Keerthan Tunkoju', password: '2001' };
   const DEFAULT_USER_CREDS = { username: 'user', password: 'user123' };
@@ -1591,6 +1492,10 @@ function doPost(e) {
   }
 
   function saveAdminCredentials(newUsername, newPassword) {
+    if (!isCurrentUserAdmin()) {
+      showToast('Access denied: Administrator credentials can only be updated by administrators.', 'error');
+      return false;
+    }
     const u = (newUsername || '').trim();
     const p = (newPassword || '').trim();
 
@@ -1709,9 +1614,11 @@ function doPost(e) {
       const isDark = validTheme === 'dark';
       Chart.defaults.color = isDark ? '#cbd5e1' : '#475569';
       Chart.defaults.borderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
-      if (state.charts.daily) {
+      if (state.charts.daily || state.charts.circle || state.charts.month || state.charts.week) {
         try {
           renderOverview();
+          renderMonthWise();
+          renderWeekWise();
         } catch { /* ignore if not loaded yet */ }
       }
     }
@@ -1738,129 +1645,6 @@ function doPost(e) {
     if (cardDark) cardDark.classList.toggle('active', state.theme === 'dark');
   }
 
-  function triggerWelcomePartyBlast(sessionData) {
-    // 1. Multi-Stage Confetti Cannon Bursts
-    try {
-      if (typeof window.confetti === 'function') {
-        // Cannon 1 (Left burst)
-        window.confetti({
-          particleCount: 80,
-          angle: 60,
-          spread: 65,
-          origin: { x: 0.05, y: 0.75 },
-          colors: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'],
-          ticks: 280,
-          gravity: 1.1,
-          scalar: 1.15
-        });
-        // Cannon 2 (Right burst)
-        window.confetti({
-          particleCount: 80,
-          angle: 120,
-          spread: 65,
-          origin: { x: 0.95, y: 0.75 },
-          colors: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'],
-          ticks: 280,
-          gravity: 1.1,
-          scalar: 1.15
-        });
-        // Cannon 3 (Center star burst after 250ms)
-        setTimeout(() => {
-          window.confetti({
-            particleCount: 120,
-            spread: 110,
-            origin: { x: 0.5, y: 0.5 },
-            colors: ['#ffd700', '#ff6b6b', '#48dbfb', '#1dd1a1', '#feca57', '#5f27cd'],
-            shapes: ['star', 'circle'],
-            ticks: 320,
-            gravity: 0.95,
-            scalar: 1.2
-          });
-        }, 250);
-        // Cannon 4 (Golden shimmer after 600ms)
-        setTimeout(() => {
-          window.confetti({
-            particleCount: 60,
-            angle: 90,
-            spread: 140,
-            origin: { x: 0.5, y: 0.35 },
-            colors: ['#ffd700', '#ffa502', '#2ed573', '#1e90ff'],
-            ticks: 250,
-            gravity: 1.2,
-            scalar: 0.9
-          });
-        }, 600);
-      } else {
-        runFallbackDOMConfetti();
-      }
-    } catch (e) {
-      console.warn('Confetti error:', e);
-      runFallbackDOMConfetti();
-    }
-
-    // 2. Celebratory Welcome Card Overlay
-    showPartyWelcomeModal(sessionData);
-  }
-
-  function runFallbackDOMConfetti() {
-    const colors = ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#eab308'];
-    const count = 50;
-    for (let i = 0; i < count; i++) {
-      const p = document.createElement('div');
-      p.className = 'party-confetti-particle';
-      const size = Math.floor(Math.random() * 8 + 6);
-      p.style.width = `${size}px`;
-      p.style.height = `${Math.floor(size * 1.4)}px`;
-      p.style.background = colors[Math.floor(Math.random() * colors.length)];
-      p.style.left = `${Math.random() * 100}vw`;
-      p.style.top = '-20px';
-      p.style.opacity = String(Math.random() * 0.7 + 0.3);
-      p.style.animationDuration = `${Math.random() * 2 + 2}s`;
-      p.style.animationDelay = `${Math.random() * 0.6}s`;
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 4000);
-    }
-  }
-
-  function showPartyWelcomeModal(sessionData) {
-    const existing = document.getElementById('partyWelcomeModal');
-    if (existing) existing.remove();
-
-    const banner = document.createElement('div');
-    banner.id = 'partyWelcomeModal';
-    banner.className = 'party-welcome-banner';
-    const isAdmin = sessionData.role === 'admin';
-    banner.innerHTML = `
-      <div class="party-welcome-box">
-        <div class="party-emoji-blast">🎉</div>
-        <div>
-          <h3 class="party-title">Welcome to GHMC Dashboard, ${escapeHtml(sessionData.username)}!</h3>
-          <p class="party-subtitle">
-            Signed in as <span class="party-role-tag">${isAdmin ? 'Administrator' : 'Viewer'}</span> &bull; ${isAdmin ? 'Full Management & Write-Back Enabled' : 'Live Analytics & Colony Viewer'}
-          </p>
-        </div>
-        <button type="button" class="party-close-btn" title="Dismiss">&times;</button>
-      </div>
-    `;
-
-    document.body.appendChild(banner);
-
-    const closeBtn = banner.querySelector('.party-close-btn');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', () => {
-        banner.classList.add('closing');
-        setTimeout(() => banner.remove(), 400);
-      });
-    }
-
-    setTimeout(() => {
-      if (document.body.contains(banner)) {
-        banner.classList.add('closing');
-        setTimeout(() => banner.remove(), 400);
-      }
-    }, 4500);
-  }
-
   function handleLoginSuccess(sessionData) {
     state.isAuthenticated = true;
     state.currentUser = sessionData;
@@ -1874,11 +1658,9 @@ function doPost(e) {
 
     updateHeaderAuthUI();
     updateAdminAuthUI();
+    applyRoleBasedUI();
 
     showToast(`Access granted: Welcome ${sessionData.username} (${sessionData.role.toUpperCase()})!`, 'success');
-
-    // Trigger celebratory party blast animation on login
-    triggerWelcomePartyBlast(sessionData);
 
     // Show the data after login with username and password
     fetchLiveSheetData(false);
@@ -1915,6 +1697,7 @@ function doPost(e) {
     updateCredsDisplay();
     updateHeaderAuthUI();
     updateAdminAuthUI();
+    applyRoleBasedUI();
     renderAll();
 
     showToast('Logged out of dashboard. Website locked.', 'info');
@@ -1936,6 +1719,7 @@ function doPost(e) {
           if (app) app.style.display = 'block';
           updateHeaderAuthUI();
           updateAdminAuthUI();
+          applyRoleBasedUI();
           return true;
         }
       } catch { /* parse fail */ }
@@ -1949,7 +1733,71 @@ function doPost(e) {
     updateCredsDisplay();
     updateHeaderAuthUI();
     updateAdminAuthUI();
+    applyRoleBasedUI();
     return false;
+  }
+
+  function isCurrentUserAdmin() {
+    return !!(state.isAuthenticated && state.currentUser && state.currentUser.role === 'admin');
+  }
+
+  function applyRoleBasedUI() {
+    const isAdmin = isCurrentUserAdmin();
+
+    // 1. Navigation Admin Tab
+    const adminTab = document.getElementById('adminViewTabBtn');
+    if (adminTab) {
+      adminTab.style.display = isAdmin ? '' : 'none';
+    }
+
+    // If currently on admin view and not admin, switch to overview
+    if (!isAdmin && state.activeView === 'admin') {
+      switchView('overview');
+    }
+
+    // 2. Overview Quick Go Admin button
+    const btnQuickAdmin = document.getElementById('btnQuickGoAdmin');
+    if (btnQuickAdmin) {
+      btnQuickAdmin.style.display = isAdmin ? '' : 'none';
+    }
+
+    // 3. Colonies Directory "Add New Colony" button
+    const btnAddDir = document.getElementById('btnAddNewColonyFromDirectory');
+    if (btnAddDir) {
+      btnAddDir.style.display = isAdmin ? '' : 'none';
+    }
+
+    // 4. Reset Workspace button (admin only)
+    const btnReset = document.getElementById('btnResetWorkspace');
+    if (btnReset) {
+      btnReset.style.display = isAdmin ? '' : 'none';
+    }
+
+    // 5. Table Action column headers
+    const coloniesActionTh = document.getElementById('coloniesDirActionTh');
+    if (coloniesActionTh) {
+      coloniesActionTh.style.display = isAdmin ? '' : 'none';
+    }
+    const dateActionTh = document.getElementById('dateTableActionTh');
+    if (dateActionTh) {
+      dateActionTh.style.display = isAdmin ? '' : 'none';
+    }
+    const circleActionTh = document.getElementById('circleDrilldownActionTh');
+    if (circleActionTh) {
+      circleActionTh.style.display = isAdmin ? '' : 'none';
+    }
+
+    // 6. Descriptive texts
+    const dirSub = document.getElementById('coloniesDirSubTitle');
+    if (dirSub) {
+      dirSub.innerHTML = isAdmin
+        ? 'Live Google Sheets (COLONIES) &bull; Search, filter, and edit full details for any colony record'
+        : 'Live Google Sheets (COLONIES) &bull; Search, filter, and explore colony records (View-Only)';
+    }
+    const tabSub = document.getElementById('coloniesViewTabSub');
+    if (tabSub) {
+      tabSub.textContent = isAdmin ? 'All colonies directory & edit' : 'All colonies directory & analytics';
+    }
   }
 
   function updateHeaderAuthUI() {
@@ -1968,7 +1816,7 @@ function doPost(e) {
       } else {
         badge.className = 'header-user-badge user-badge';
         if (icon) icon.className = 'fa-solid fa-user-check';
-        if (label) label.textContent = `${state.currentUser.username} (Viewer)`;
+        if (label) label.textContent = `${state.currentUser.username} (User - View Only)`;
       }
     } else {
       badge.style.display = 'none';
@@ -2054,12 +1902,12 @@ function doPost(e) {
     const holdCount = filtered.filter((r) => (r.status || '').toUpperCase() === 'HOLD').length;
     const noFinalCount = filtered.filter((r) => (r.status || '').toUpperCase() === 'REJECTED' || !(Number(r.finalCount) > 0)).length;
 
-    document.getElementById('adminStatTotal').textContent = formatIndianNumber(filtered.length);
-    document.getElementById('adminStatFinalized').textContent = formatIndianNumber(totalFinal);
-    document.getElementById('adminStatCompleted').textContent = formatIndianNumber(completedCount);
-    document.getElementById('adminStatProgress').textContent = formatIndianNumber(progressCount);
-    document.getElementById('adminStatHold').textContent = formatIndianNumber(holdCount);
-    document.getElementById('adminStatNoFinal').textContent = formatIndianNumber(noFinalCount);
+    animateNumber(document.getElementById('adminStatTotal'), filtered.length);
+    animateNumber(document.getElementById('adminStatFinalized'), totalFinal);
+    animateNumber(document.getElementById('adminStatCompleted'), completedCount);
+    animateNumber(document.getElementById('adminStatProgress'), progressCount);
+    animateNumber(document.getElementById('adminStatHold'), holdCount);
+    animateNumber(document.getElementById('adminStatNoFinal'), noFinalCount);
 
     document.getElementById('adminTableCountInfo').textContent = `Showing ${filtered.length} of ${all.length} Google Sheet records (COLONIES)`;
 
@@ -2109,10 +1957,9 @@ function doPost(e) {
 
   async function handleAdminRowSave(tr, btn) {
     if (!isCurrentUserAdmin()) {
-      showToast('Unauthorized: Only administrators can modify colony records.', 'error');
+      showToast('Access denied: Colony editing is restricted to administrators only.', 'error');
       return;
     }
-
     const rowId = tr.getAttribute('data-row');
     const record = state.allColonies.find((r) => String(r.row) === String(rowId));
     if (!record) return;
@@ -2182,7 +2029,7 @@ function doPost(e) {
     }
 
     if (!isCurrentUserAdmin()) {
-      showToast('Editing colony records is restricted to Administrators.', 'warn');
+      showToast('Access denied: Colony editing is restricted to administrators only.', 'error');
       return;
     }
 
@@ -2215,10 +2062,9 @@ function doPost(e) {
   async function handleSaveEditedColony(e) {
     e.preventDefault();
     if (!isCurrentUserAdmin()) {
-      showToast('Unauthorized: Only administrators can modify colony records.', 'error');
+      showToast('Access denied: Colony editing is restricted to administrators only.', 'error');
       return;
     }
-
     const rowId = document.getElementById('editRowId').value;
     const record = state.allColonies.find((r) => String(r.row) === String(rowId));
     if (!record) {
@@ -2287,9 +2133,8 @@ function doPost(e) {
       showToast('Please sign in to delete colonies.', 'warn');
       return;
     }
-
     if (!isCurrentUserAdmin()) {
-      showToast('Unauthorized: Only administrators can delete colony records.', 'error');
+      showToast('Access denied: Colony deletion is restricted to administrators only.', 'error');
       return;
     }
 
@@ -2322,6 +2167,10 @@ function doPost(e) {
   }
 
   async function handlePushPendingAll() {
+    if (!isCurrentUserAdmin()) {
+      showToast('Access denied: Pushing edits is restricted to administrators only.', 'error');
+      return;
+    }
     const entries = Object.values(state.pendingEdits);
     if (!entries.length) return;
 
@@ -2365,12 +2214,22 @@ function doPost(e) {
      ========================================================================== */
 
   function switchView(viewName) {
+    if (viewName === 'admin' && !isCurrentUserAdmin()) {
+      showToast('Access denied: Admin & QC Work is restricted to administrators only.', 'warn');
+      return;
+    }
     state.activeView = viewName;
     document.querySelectorAll('.view-tab-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-view') === viewName);
     });
     document.querySelectorAll('.view-section').forEach((sec) => {
-      sec.classList.toggle('active', sec.id === `view-${viewName}`);
+      const isActive = sec.id === `view-${viewName}`;
+      sec.classList.toggle('active', isActive);
+      if (isActive) {
+        sec.style.animation = 'none';
+        void sec.offsetWidth;
+        sec.style.animation = '';
+      }
     });
     if (viewName === 'colonies') renderColoniesDirectory();
     if (viewName === 'circle') renderCircleWise();
@@ -2385,6 +2244,13 @@ function doPost(e) {
     const subColonies = document.getElementById('adminSubColonies');
     const subSync = document.getElementById('adminSubSync');
     const subAuth = document.getElementById('adminSubAuth');
+    [subColonies, subSync, subAuth].forEach((el) => {
+      if (el) {
+        el.style.animation = 'none';
+        void el.offsetWidth;
+        el.style.animation = '';
+      }
+    });
     if (subColonies) subColonies.style.display = tabName === 'colonies' ? 'block' : 'none';
     if (subSync) subSync.style.display = tabName === 'sync' ? 'block' : 'none';
     if (subAuth) subAuth.style.display = tabName === 'auth' ? 'block' : 'none';
@@ -2464,13 +2330,23 @@ function doPost(e) {
       btn.addEventListener('click', () => switchView(btn.getAttribute('data-view')));
     });
 
-    document.getElementById('btnQuickGoAdmin').addEventListener('click', () => switchView('admin'));
+    document.getElementById('btnQuickGoAdmin').addEventListener('click', () => {
+      if (!isCurrentUserAdmin()) {
+        showToast('Access denied: Admin status manager is restricted to administrators only.', 'warn');
+        return;
+      }
+      switchView('admin');
+    });
 
     // Management Tools
     document.getElementById('btnRefreshData').addEventListener('click', () => fetchLiveSheetData(false));
     const btnResetWs = document.getElementById('btnResetWorkspace');
     if (btnResetWs) {
       btnResetWs.addEventListener('click', () => {
+        if (!isCurrentUserAdmin()) {
+          showToast('Access denied: Resetting workspace is restricted to administrators only.', 'error');
+          return;
+        }
         if (!confirm('Reset dashboard workspace back to original Google Sheet dataset? All local edits will be reset.')) return;
         localStorage.removeItem(CONFIG.storageKeys.workspaceData);
         localStorage.removeItem(CONFIG.storageKeys.pendingEdits);
@@ -2548,6 +2424,10 @@ function doPost(e) {
           showToast('Please sign in to add new colonies.', 'warn');
           const gate = document.getElementById('globalAuthGate');
           if (gate) gate.style.display = 'flex';
+          return;
+        }
+        if (!isCurrentUserAdmin()) {
+          showToast('Access denied: Adding new colonies is restricted to administrators only.', 'error');
           return;
         }
         document.getElementById('newDate').value = new Date().toISOString().slice(0, 10);
@@ -2643,7 +2523,7 @@ function doPost(e) {
         tabAdmin.classList.remove('active');
         if (roleBadge) {
           roleBadge.className = 'portal-badge-pill user-mode';
-          roleBadgeText.textContent = 'USER ACCESS • ANALYTICS & COLONY VIEWER';
+          roleBadgeText.textContent = 'USER ACCESS • VIEW-ONLY (EDIT RESTRICTED TO ADMIN)';
         }
         if (portalUserField) portalUserField.value = '';
         if (portalPassField) {
@@ -2801,20 +2681,21 @@ function doPost(e) {
       });
     });
 
-    const btnOpenAddColony = document.getElementById('btnOpenAddColony');
-    if (btnOpenAddColony) {
-      btnOpenAddColony.addEventListener('click', () => {
-        if (!isCurrentUserAdmin()) {
-          showToast('Unauthorized: Only administrators can add colony records.', 'error');
-          return;
-        }
-        document.getElementById('newDate').value = new Date().toISOString().slice(0, 10);
-        document.getElementById('addColonyModal').classList.add('open');
-      });
-    }
+    document.getElementById('btnOpenAddColony').addEventListener('click', () => {
+      if (!isCurrentUserAdmin()) {
+        showToast('Access denied: Adding colonies is restricted to administrators only.', 'error');
+        return;
+      }
+      document.getElementById('newDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('addColonyModal').classList.add('open');
+    });
 
     document.getElementById('addColonyForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!isCurrentUserAdmin()) {
+        showToast('Access denied: Adding colonies is restricted to administrators only.', 'error');
+        return;
+      }
       const submitBtn = document.getElementById('btnSubmitNewColony');
       submitBtn.disabled = true;
       submitBtn.textContent = 'Saving...';
@@ -2864,10 +2745,6 @@ function doPost(e) {
     const btnOpenChangePwd = document.getElementById('btnOpenChangePwd');
     if (btnOpenChangePwd) {
       btnOpenChangePwd.addEventListener('click', () => {
-        if (!isCurrentUserAdmin()) {
-          showToast('Unauthorized: Only administrators can modify admin credentials.', 'error');
-          return;
-        }
         const creds = getStoredAdminCreds();
         const uInput = document.getElementById('newAdminUsername');
         if (uInput) uInput.value = creds.username;
@@ -3008,7 +2885,7 @@ function doPost(e) {
       if (editBtn) {
         e.preventDefault();
         if (!isCurrentUserAdmin()) {
-          showToast('Unauthorized: Only administrators can modify colony records.', 'error');
+          showToast('Access denied: Colony editing is restricted to administrators only.', 'warn');
           return;
         }
         const rowId = editBtn.getAttribute('data-row');
@@ -3033,6 +2910,20 @@ function doPost(e) {
   }
 
   function init() {
+    if (typeof Chart !== 'undefined') {
+      Chart.defaults.animation = {
+        duration: 550,
+        easing: 'easeOutQuart'
+      };
+      Chart.defaults.transitions = {
+        active: {
+          animation: {
+            duration: 250
+          }
+        }
+      };
+    }
+
     document.getElementById('appsScriptPreview').textContent = APPS_SCRIPT_SNIPPET;
 
     const hasSession = restoreAdminSession();

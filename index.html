@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -205,7 +204,7 @@
         <span class="view-tab-icon"><i class="fa-solid fa-house-laptop"></i></span>
         <span class="view-tab-text">
           <span class="view-tab-title">Full Colony Details</span>
-          <span class="view-tab-sub">All colonies directory &amp; edit</span>
+          <span class="view-tab-sub" id="coloniesViewTabSub">All colonies directory &amp; edit</span>
         </span>
       </button>
 
@@ -443,7 +442,7 @@
         <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
           <div>
             <h3><i class="fa-solid fa-house-laptop" style="color: #2563eb; margin-right: 6px;"></i> Full Colony Details &amp; Performance Directory</h3>
-            <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+            <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;" id="coloniesDirSubTitle">
               Live Google Sheets (COLONIES) &bull; Search, filter, and edit full details for any colony record
             </p>
           </div>
@@ -458,7 +457,7 @@
         </div>
 
         <!-- Filter Controls -->
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 12px 14px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;">
+        <div class="filter-bar-box">
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
             <input type="text" id="coloniesDirSearch" class="control-input" placeholder="Search colony, ward, circle, or remarks..." style="width: 280px; padding: 7px 12px;" />
             <select id="coloniesDirCircleFilter" class="control-select" style="width: auto; padding: 7px 12px;">
@@ -491,7 +490,7 @@
                 <th class="sortable num" data-sort-dir="dashboardCount">Dashboard Count &#8597;</th>
                 <th class="sortable num" data-sort-dir="finalCount">Finalized Count &#8597;</th>
                 <th>Reason / Remarks</th>
-                <th class="center" style="min-width: 110px;">Action</th>
+                <th class="center" style="min-width: 110px;" id="coloniesDirActionTh">Action</th>
               </tr>
             </thead>
             <tbody id="coloniesDirectoryBody"></tbody>
@@ -591,7 +590,7 @@
                 <th class="num">Dashboard Count</th>
                 <th class="num">Finalized Count</th>
                 <th>Reason / Remarks</th>
-                <th class="center">Action</th>
+                <th class="center" id="dateTableActionTh">Action</th>
               </tr>
             </thead>
             <tbody id="dateTableBody"></tbody>
@@ -651,7 +650,7 @@
                   <th class="num">Dashboard</th>
                   <th class="num">Finalized</th>
                   <th>Reason</th>
-                  <th class="center">Action</th>
+                  <th class="center" id="circleDrilldownActionTh">Action</th>
                 </tr>
               </thead>
               <tbody id="circleDrilldownBody"></tbody>
@@ -833,8 +832,7 @@
             </a>
           </div>
 
-          <div
-            style="background: #f8fafc; border: 1px solid var(--border-card); border-radius: 10px; padding: 14px; margin-bottom: 16px;">
+          <div class="sync-url-box">
             <label for="appsScriptUrlInput"
               style="display: block; font-size: 11.5px; font-weight: 800; color: var(--navy-dark); text-transform: uppercase; margin-bottom: 6px;">
               Google Apps Script Web App URL (for live Admin &rarr; Google Sheet writes)
@@ -888,7 +886,7 @@
         <div id="adminSubAuth" class="panel-card" style="display: none;">
           <div class="panel-header">
             <h3><i class="fa-solid fa-shield-halved" style="color: #008a3e;"></i> Admin Security &amp; Theme Appearance</h3>
-            <span class="live-pill active" id="authSecurityBadge">Active &amp; Protected</span>
+            <span class="status-pill" id="authSecurityBadge">Active &amp; Protected</span>
           </div>
 
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px;">
@@ -898,7 +896,7 @@
                 <h4 style="font-size: 15px; font-weight: 800; color: var(--navy-dark); margin: 0;">
                   <i class="fa-solid fa-user-shield" style="color: #2563eb;"></i> Administrator Account
                 </h4>
-                <span class="badge-role" style="background: #dbeafe; color: #1e40af; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;">CREDENTIALS</span>
+                <span class="badge-role">CREDENTIALS</span>
               </div>
               <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
                 Update the master Admin username and password for colony editing, QC verification, and live write-back access.
@@ -1050,7 +1048,7 @@
     <div class="modal-dialog" style="max-width: 620px;">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <div class="modal-icon-badge" style="background:#eff6ff;color:#2563eb;width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;"><i class="fa-solid fa-pen-to-square"></i></div>
+          <div class="modal-icon-badge"><i class="fa-solid fa-pen-to-square"></i></div>
           <div>
             <h3 style="margin: 0; font-size: 16px;">Edit Colony Details</h3>
             <span style="font-size: 11px; color: var(--text-muted);" id="editColonySubTitle">Google Sheet Row # &bull; COLONIES</span>
@@ -1139,14 +1137,14 @@
           <div class="form-group" style="margin-bottom: 12px;">
             <label for="newAdminUsername">Admin Username <span style="color:#ef4444;">*</span></label>
             <input type="text" id="newAdminUsername" class="control-input" placeholder="Enter admin username" minlength="3" required />
-            <small style="color: #64748b; font-size: 11px; display: block; margin-top: 3px;">
+            <small style="color: var(--text-muted); font-size: 11px; display: block; margin-top: 3px;">
               Active Username: <strong id="currentAdminUsernameDisplay">admin</strong>
             </small>
           </div>
           <div class="form-group" style="margin-bottom: 12px;">
             <label for="newPwd">New Password</label>
             <input type="password" id="newPwd" class="control-input" placeholder="Leave blank to keep current password" minlength="4" />
-            <small style="color: #64748b; font-size: 11px; display: block; margin-top: 3px;">Minimum 4 characters (optional)</small>
+            <small style="color: var(--text-muted); font-size: 11px; display: block; margin-top: 3px;">Minimum 4 characters (optional)</small>
           </div>
           <div class="form-group">
             <label for="confirmPwd">Confirm New Password</label>
