@@ -1645,6 +1645,63 @@ function doPost(e) {
     if (cardDark) cardDark.classList.toggle('active', state.theme === 'dark');
   }
 
+  function triggerWelcomePartyBlast(sessionData) {
+    try {
+      if (typeof window.confetti === 'function') {
+        window.confetti({ particleCount: 70, angle: 60, spread: 60, origin: { x: 0.06, y: 0.75 } });
+        window.confetti({ particleCount: 70, angle: 120, spread: 60, origin: { x: 0.94, y: 0.75 } });
+      } else {
+        const colors = ['#2563eb', '#10b981', '#f59e0b', '#6366f1', '#ec4899', '#38bdf8'];
+        for (let i = 0; i < 48; i++) {
+          const dot = document.createElement('span');
+          dot.className = 'party-confetti-particle';
+          dot.style.left = `${Math.random() * 100}vw`;
+          dot.style.top = '-12px';
+          dot.style.width = `${6 + Math.random() * 6}px`;
+          dot.style.height = `${8 + Math.random() * 8}px`;
+          dot.style.background = colors[i % colors.length];
+          dot.style.animationDuration = `${2.2 + Math.random() * 1.8}s`;
+          dot.style.animationDelay = `${Math.random() * 0.35}s`;
+          document.body.appendChild(dot);
+          setTimeout(() => dot.remove(), 4500);
+        }
+      }
+    } catch { /* ignore */ }
+
+    const existing = document.getElementById('partyWelcomeModal');
+    if (existing) existing.remove();
+    const banner = document.createElement('div');
+    banner.id = 'partyWelcomeModal';
+    banner.className = 'party-welcome-banner';
+    const isAdmin = sessionData.role === 'admin';
+    banner.innerHTML = `
+      <div class="party-welcome-box">
+        <div class="party-emoji-blast">🎉</div>
+        <div>
+          <h3 class="party-title">Welcome to GHMC Colonies Dashboard, ${escapeHtml(sessionData.username)}!</h3>
+          <p class="party-subtitle">
+            Signed in as <span class="party-role-tag">${isAdmin ? 'Administrator' : 'Viewer'}</span> &bull; ${isAdmin ? 'Full Management &amp; Excel Sync Enabled' : 'Live Analytics &amp; Colony Viewer'}
+          </p>
+        </div>
+        <button type="button" class="party-close-btn" title="Dismiss">&times;</button>
+      </div>
+    `;
+    document.body.appendChild(banner);
+    const closeBtn = banner.querySelector('.party-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        banner.classList.add('closing');
+        setTimeout(() => banner.remove(), 400);
+      });
+    }
+    setTimeout(() => {
+      if (document.body.contains(banner)) {
+        banner.classList.add('closing');
+        setTimeout(() => banner.remove(), 400);
+      }
+    }, 4200);
+  }
+
   function handleLoginSuccess(sessionData) {
     state.isAuthenticated = true;
     state.currentUser = sessionData;
@@ -1661,6 +1718,7 @@ function doPost(e) {
     applyRoleBasedUI();
 
     showToast(`Access granted: Welcome ${sessionData.username} (${sessionData.role.toUpperCase()})!`, 'success');
+    triggerWelcomePartyBlast(sessionData);
 
     // Show the data after login with username and password
     fetchLiveSheetData(false);

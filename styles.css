@@ -2886,3 +2886,127 @@ html, body {
   border-color: rgba(16, 185, 129, 0.35);
   color: #6ee7b7;
 }
+
+/* ==========================================================================
+   15. Welcome Party Blast Celebration Banner
+   ========================================================================== */
+.party-welcome-banner {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  opacity: 0;
+  animation: partyBannerIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.party-welcome-banner.closing {
+  animation: partyBannerOut 0.4s ease forwards;
+}
+
+.party-welcome-box {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.98));
+  border: 1.5px solid rgba(59, 130, 246, 0.4);
+  border-radius: 16px;
+  padding: 14px 22px;
+  box-shadow: 0 20px 45px rgba(29, 67, 122, 0.25), 0 0 20px rgba(59, 130, 246, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  backdrop-filter: blur(12px);
+  max-width: 90vw;
+}
+
+[data-theme="dark"] .party-welcome-box {
+  background: linear-gradient(135deg, rgba(23, 36, 62, 0.98), rgba(15, 23, 42, 0.98));
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 25px rgba(99, 102, 241, 0.25);
+}
+
+.party-emoji-blast {
+  font-size: 28px;
+  animation: partyEmojiBounce 1.2s infinite ease-in-out;
+  display: inline-block;
+  user-select: none;
+}
+
+.party-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--navy-dark);
+  margin: 0 0 2px 0;
+}
+
+[data-theme="dark"] .party-title { color: #f8fafc; }
+
+.party-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.party-role-tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+[data-theme="dark"] .party-role-tag {
+  background: #0369a1;
+  color: #e0f2fe;
+}
+
+.party-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+.party-close-btn:hover {
+  color: var(--text-dark);
+}
+
+@keyframes partyBannerIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-35px) scale(0.9); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+@keyframes partyBannerOut {
+  from { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  to { opacity: 0; transform: translateX(-50%) translateY(-30px) scale(0.92); }
+}
+
+@keyframes partyEmojiBounce {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.18) rotate(10deg); }
+}
+
+.party-confetti-particle {
+  position: fixed;
+  z-index: 99998;
+  pointer-events: none;
+  border-radius: 2px;
+  animation: fallConfetti linear forwards;
+}
+
+@keyframes fallConfetti {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+}
